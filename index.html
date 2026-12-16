@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f6f3ea">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-Vr4t4Q1jGqMF11Gt0GgKMO0kmrkzfjLDp5aTSbgn+yg='; img-src data:; base-uri 'none'; form-action 'none'">
+<title>One log, different cuts · 同一根原木的不同切法</title>
+<meta name="description" content="Cut a virtual log and follow a growth ring across three faces of a board. 拖动取材位置，观察年轮在木板三个面上的连贯变化。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle fill='%23135e53' cx='24' cy='24' r='23'/%3E%3Cg stroke='%23fff8df' stroke-width='3' fill='none'%3E%3Ccircle cx='23' cy='24' r='16'/%3E%3Ccircle cx='23' cy='24' r='8'/%3E%3C/g%3E%3Cpath fill='%23c8673c' d='M23 24V0Q45 1 48 24Z'/%3E%3C/svg%3E">
+</head>
+<body>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--paper:#f6f3ea;--ink:#203e39;--text:#314942;--fern:#135e53;--hot:#a04d2e;--rule:#d4d8cb;--dim:#526960;--mono:"Cascadia Mono",Consolas,monospace;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);background:var(--paper);font-size:16px}
+body,h1,p,figure{margin:0}
+button,input{font:inherit;color:inherit;cursor:pointer}
+button{border:none;background:none;padding:0;text-align:center}
+:focus-visible{outline:3px solid #b45627;outline-offset:3px}
+#study{max-width:1256px;padding:0 clamp(16px,4vw,56px);margin:auto}
+header,footer,aside,.signature,nav,figcaption,.trace,.caption,.control-name,.fader label,.ends,#reset,.cuts button,.chapter{display:flex;align-items:center}
+header,footer,.control-name,.fader label,.ends{justify-content:space-between}
+header{height:81px;border-bottom:1px solid #b4bfaf}
+.signature{gap:9px;letter-spacing:-.8px;font:600 24px Georgia,"Times New Roman",serif}
+.signature i{color:var(--hot);font-weight:normal}
+nav{padding:3px;background:#e3e8dd;border-radius:7px;gap:2px}
+nav button{min-width:56px;font-size:14px;font-weight:600;padding:7px 12px;line-height:20px;border-radius:5px;color:#37514a}
+nav button:hover{background:#f4f6ee}
+nav button[aria-pressed=true]{color:#fffef7;background:var(--fern)}
+.intro{padding:clamp(20px,3.4vh,40px) 0 24px}
+.chapter{font:600 13px var(--mono);color:var(--hot);letter-spacing:.13em;gap:12px}
+.chapter span:first-child{width:26px;height:2px;background:#bb6239}
+.chapter i{opacity:.6}
+h1{font:600 clamp(33px,4.1vw,54px)/1.2 Georgia,"Times New Roman","Songti SC","Noto Serif CJK SC","SimSun",serif;margin:11px 0 9px;letter-spacing:.014em}
+:lang(en) h1{letter-spacing:-.035em;font-size:clamp(40px,4.3vw,60px)}
+.intro p,aside p{color:#40594f;line-height:1.68;font-size:16px}
+.plate{border:1px solid #b9c4b5;border-radius:13px;overflow:hidden;background:#fffcf5;box-shadow:0 3px 4px #5b5b3910}
+.views{display:grid;grid-template-columns:33% 1fr;background-image:linear-gradient(90deg,#547e690b 1px,transparent 1px),linear-gradient(0deg,#547e690b 1px,transparent 1px);background-size:23px 23px;background-position:center}
+figure{min-width:0;display:grid;grid-template-rows:34px 1fr 40px;padding:18px 26px 19px;gap:10px}
+.log-side{border-right:1px solid var(--rule)}
+figcaption{gap:11px;font-weight:640;font-size:16px}
+figcaption b{display:grid;place-items:center;border:1px solid #92a79a;width:27px;height:27px;border-radius:50%;font:600 14px var(--mono);color:var(--fern)}
+.size{margin-left:auto;color:var(--dim);font:13px var(--mono)}
+.drawing,.toggle-wrap{display:grid;align-items:center;justify-items:center}
+.drawing{min-height:0}
+canvas{display:block;max-width:100%}
+#log{cursor:grab;touch-action:none;aspect-ratio:1;width:min(100%,275px);filter:drop-shadow(0px 3px 2px #4c2e1020)}
+#log:active{cursor:grabbing}
+#board{width:100%;aspect-ratio:2.37;filter:drop-shadow(0 9px 4px #69412023)}
+.caption,.trace{gap:8px;justify-content:center;color:var(--dim);font-size:14px}
+.trace{border:1px solid #b5c9bc;background:#f9fbf3;border-radius:22px;padding:9px 14px;line-height:20px;color:var(--fern);font-weight:600}
+.trace:hover,.cuts button:hover{background:#f0f4eb;border-color:#659487}
+.trace i{display:block;width:28px;height:16px;border-radius:9px;background:#9eada3;position:relative;transition:background .12s}
+.trace i:after{content:"";display:block;width:12px;height:12px;border-radius:50%;background:#fff;position:absolute;left:2px;top:2px;transition:transform .12s}
+.trace[aria-pressed=true]{background:#ddf2e9;border-color:var(--fern)}
+.trace[aria-pressed=true] i{background:var(--fern)}
+.trace[aria-pressed=true] i:after{transform:translateX(12px)}
+.tools{border-top:1px solid #c3ccbf;display:grid;grid-template-columns:1.25fr 1fr 1fr;background:#fdfbf4;align-items:start;padding:23px 26px;gap:0}
+.tools>div{min-width:0}
+.fader{padding:0 28px;border-left:1px solid var(--rule)}
+.fader:last-child{padding-right:0}
+.angles{padding-right:28px}
+.control-name,.fader label{font-weight:600;font-size:15px;line-height:23px}
+#reset{font-size:14px;gap:4px;color:var(--fern);font-weight:500;margin:-6px 0;padding:6px 0}
+#reset:hover{text-decoration:underline}
+.cuts{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}
+.cuts button{font-size:14px;justify-content:center;gap:6px;border:1px solid #c5cdbf;background:#fffef9;border-radius:6px;padding:9px 3px}
+.cuts svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.1}
+.cuts rect{fill:currentColor;stroke:none}
+.cuts button[aria-pressed=true]{background:#e4efe5;color:var(--fern);border-color:var(--fern);font-weight:600}
+output{font:600 17px var(--mono);color:var(--hot)}
+.ends{color:var(--dim);font:12px var(--mono)}
+.fader input{display:block;width:100%;height:34px;margin:8px 0 1px;appearance:none;background:transparent;--track:linear-gradient(to right,var(--fern) var(--at),#d9dfd5 var(--at))}
+.fader input::-webkit-slider-runnable-track{height:5px;border-radius:4px;background:var(--track)}
+.fader input::-moz-range-track{height:5px;border-radius:4px;background:var(--track)}
+.fader input::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;background:var(--fern);box-shadow:0 0 0 1px var(--fern);border:3px solid #fffdf5;margin-top:-7.5px}
+.fader input::-moz-range-thumb{width:15px;height:15px;border-radius:50%;background:var(--fern);box-shadow:0 0 0 1px var(--fern);border:3px solid #fffdf5}
+aside{margin:21px 0 27px;align-items:baseline;gap:18px}
+.note{font-size:15px;color:var(--hot);font-weight:650;flex-shrink:0;border-left:3px solid #bc6239;padding-left:11px;line-height:1.35}
+aside p{font-size:15px}
+footer{border-top:1px solid #c6cebf;padding:16px 0 23px;color:var(--dim);font-size:13px;line-height:1.6}
+.series{font:12px var(--mono);letter-spacing:.12em}
+@media(max-height:820px) and (min-width:861px){
+ header{height:68px}.intro{padding:18px 0}h1,:lang(en) h1{font-size:41px;margin:8px 0}
+ figure{gap:6px;padding-block:13px}#board{max-width:610px}#log{max-width:238px}.tools{padding-block:17px}aside{margin:16px 0}
+}
+@media(max-width:990px){.tools{grid-template-columns:1.32fr 1fr 1fr}.fader{padding:0 17px}.angles{padding-right:17px}.cuts button{gap:3px}.cuts svg{width:21px;height:21px}figure{padding-inline:18px}.size{font-size:12px}.fader label{font-size:14px}output{font-size:15px}}
+@media(max-width:860px){
+ .tools{grid-template-columns:1fr 1fr;gap:20px;padding:18px}
+ .angles{grid-column:1/-1;padding:0}.cuts{margin-top:9px}.fader{border:0;padding:0}
+ .views{grid-template-columns:35% 1fr}.size{display:none}.caption{font-size:13px}
+ figure{padding:12px;gap:6px}.series{display:none}.fader label{font-size:14px}
+}
+@media(max-width:620px){
+ header{height:62px}.signature{gap:5px;font-size:19px;letter-spacing:-.45px}.signature svg{width:31px;height:31px}
+ nav button{min-width:42px;font-size:13px;padding:6px 8px}.intro{padding:20px 0 15px}.chapter{font-size:11px}
+ h1,:lang(en) h1{font-size:clamp(25px,7.35vw,35px);margin:7px 0}
+ .intro p,aside p{font-size:14px;line-height:1.5}.views{grid-template-columns:1fr}.log-side{border-right:none;border-bottom:1px solid var(--rule);grid-template-columns:.95fr 1.05fr;grid-template-rows:1fr 1fr;column-gap:8px;padding:11px 14px}
+ .log-side .drawing{grid-row:1/3;grid-column:2}.log-side figcaption{align-self:end}
+ .caption{align-self:start;text-align:left;justify-content:flex-start;margin:4px 0 0}.caption svg{flex:none}
+ figcaption{gap:7px;font-size:14px}.size{display:inline;font-size:11px}figcaption b{width:22px;height:22px;font-size:12px}
+ .board-side{grid-template-rows:26px 1fr 41px;padding:10px 14px 13px}#log{width:min(100%,161px)}#board{max-width:435px}
+ .trace{font-size:13px;padding:8px 12px}.tools{gap:14px;padding:14px}.fader label{display:grid;gap:4px;font-size:13px;line-height:1.35}
+ .control-name{font-size:14px}.fader input{margin:3px 0 0}.cuts{gap:5px}.cuts button{font-size:13px;padding:10px 1px}
+ aside{align-items:start;gap:9px;display:grid;margin:18px 0}.note{font-size:14px}footer{font-size:12px}
+}
+@media(max-width:360px){#study{padding-inline:10px}.signature{font-size:17px}.size{font-size:10px}figcaption{font-size:13px;gap:4px}.cuts svg{width:17px;height:17px}.cuts button{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<main id="study">
+<header>
+  <div class="signature">
+    <svg viewBox="0 0 44 44" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="M40 23a18 18 0 1 1-18-19v19z"/><path d="M34 23a12 12 0 1 1-12-13M28 23a6 6 0 1 1-6-7"/>
+      <path d="M27 3a19 19 0 0 1 14 14H27z" fill="#bb6239" stroke="none"/>
+    </svg>
+    <span>Brass <i>&amp;</i> Timber</span>
+  </div>
+  <nav aria-label="Language · 语言">
+    <button id="zh" lang="zh-Hans" aria-pressed="true">中文</button><button id="en" lang="en" aria-pressed="false">English</button>
+  </nav>
+</header>
+<section class="intro">
+  <div class="chapter"><span></span><span data-en="MATERIAL STUDY" data-zh="材料研究"></span> <i>/</i> 01</div>
+  <h1 data-en="One log, different cuts" data-zh="同一根原木的不同切法"></h1>
+  <p data-en="Drag the rectangle or rotate the cut. Watch the same growth rings cross the end, top and side of the board." data-zh="拖动原木上的矩形，或旋转切面。看看同一圈年轮如何延伸到木板的端面、顶面和侧面。"></p>
+</section>
+<section class="plate" aria-labelledby="figTitle">
+  <div class="views">
+    <figure class="log-side">
+      <figcaption id="figTitle"><b>A</b><span data-zh="原木横截面" data-en="Log cross section"></span></figcaption>
+      <div class="drawing">
+        <canvas id="log" tabindex="0" role="img" data-aria-en="Cross section of the log. Drag the rectangle or use the arrow keys to move it." data-aria-zh="原木横截面。拖动矩形或用方向键移动取材位置。"></canvas>
+      </div>
+      <div class="drag caption"><svg viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.4" fill="none" width="17" height="17" aria-hidden="true"><path d="M10 1v18M1 10h18M7 5l3-3 3 3M7 15l3 3 3-3M5 7l-3 3 3 3M15 7l3 3-3 3"/></svg><span data-zh="拖动矩形选择取材位置" data-en="Drag to move the cut"></span></div>
+    </figure>
+    <figure class="board-side">
+      <figcaption><b>B</b><span data-zh="切出的木板" data-en="Cut board"></span><span class="size">144 × 24 × 12 cm</span></figcaption>
+      <div class="drawing">
+        <canvas role="img" id="board" data-aria-zh="木板的三个相邻面，显示年轮在各面的连续变化。" data-aria-en="Three adjacent faces of the board showing the continuous grain."></canvas>
+      </div>
+      <div class="toggle-wrap">
+        <button type="button" class="trace" id="trace" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 11c0-5 4-9 9-9s9 4 9 9-3 9-9 9-9-4-9-9Z"/><path d="M6 11a5 5 0 1 1 10 0 5 5 0 0 1-10 0Z" stroke-width="2.6"/><circle cx="11" cy="11" r="1"/></svg>
+          <span data-zh="追踪同一圈年轮" data-en="Trace one growth ring"></span><i></i>
+        </button>
+      </div>
+    </figure>
+  </div>
+  <div class="tools">
+    <div class="angles">
+      <div class="control-name"><span data-zh="切法示例" data-en="Example cuts"></span><button id="reset"><svg viewBox="0 0 18 18" aria-hidden="true" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 8a6 6 0 1 1 .9 4 M3 3v5h5"/></svg><span data-zh="重置" data-en="Reset"></span></button></div>
+      <div class="cuts"><button data-angle="0"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="7"/><rect x="7" y="6" width="14" height="4"/></svg><span data-zh="弦切" data-en="Flat"></span></button>
+        <button data-angle="45"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="7"/><rect x="7" y="7.5" width="14" height="4" transform="rotate(-45 14 9.5)"/></svg><span data-zh="斜向" data-en="Angled"></span></button>
+        <button data-angle="90"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><circle cx="14" cy="14" r="7"/><rect x="12" y="3" width="4" height="14"/></svg><span data-zh="径切" data-en="Radial"></span></button>
+      </div>
+    </div>
+    <div class="fader"><label for="radius"><span data-zh="距树心" data-en="Distance from pith"></span><output for="radius" id="rval"></output></label><input type="range" id="radius" min="0" max="23" step=".5" value="13"><div class="ends"><span>0</span><span>23 cm</span></div></div>
+    <div class="fader"><label for="angle"><span data-zh="锯切角度" data-en="Cut angle"></span><output for="angle" id="aval"></output></label><input type="range" id="angle" min="0" max="180" step="1" value="14"><div class="ends"><span>0°</span><span>90°</span><span>180°</span></div></div>
+  </div>
+</section>
+<aside><span class="note" data-zh="观察一下" data-en="Try this"></span><p id="explain" aria-live="polite"></p></aside>
+<footer><span data-zh="示意模型 · 年轮间距与起伏经过夸张处理，方便观察。" data-en="Illustrative model. Ring spacing and curvature are exaggerated for clarity."></span><span class="series">BRASS &amp; TIMBER</span></footer>
+</main>
+<script>
+(() => {
+  "use strict";
+  const $=id=>document.getElementById(id);
+  const log=$("log"), board=$("board"), radial=$("radius"), turn=$("angle"), trace=$("trace");
+  const ctx=log.getContext("2d"), brush=board.getContext("2d");
+  const face=document.createElement("canvas"), painter=face.getContext("2d");
+  const palette={background:[255,255,255],foreground:[24,24,24],orange:[226,85,7],yellow:[255,195,0],"viz-series-1":[51,156,255]};
+  const color=key=>palette[key], mix=(a,b,w)=>a.map((v,i)=>v*(1-w)+b[i]*w);
+  const {cos,sin,sqrt,PI,round,abs,min,max,hypot}=Math, clamp=(t,a,b)=>max(a,min(b,t));
+  let x=0, y=13, theta=14, frame=0, timer, quick=false, highlight=false;
+  let discCache, previousDisc;
+  const param=new URL(location.href).searchParams.get("lang");
+  let lang=["en","zh"].includes(param) ? param : (navigator.language||"").startsWith("zh") ? "zh" : "en";
+  const cuts=Array.from(document.querySelectorAll("[data-angle]"));
+  const captions={
+    zh:[
+      "打开追踪，找到木板端面上的蓝线。沿着它看，蓝线能从端面接到哪个长面？",
+      "矩形的长边大致沿着年轮。对照端面，看看宽面上的弧线是从哪里来的。",
+      "把角度从 45° 缓慢转到 90°，观察木板宽面上木纹的走向和间距怎么变。",
+      "矩形的长边沿半径方向切过多圈年轮。再切回弦切，对比两块板的宽面。",
+      "蓝色标出当前切面穿过的一圈年轮。在原木和木板上找一找，它在哪里从一个面延伸到另一个面？"
+    ],
+    en:[
+      "Turn on tracing and find the blue line on the end of the board. Which long face does it meet?",
+      "The long edge of the rectangle runs roughly along a growth ring. Can you match the curves on the wide face to the end grain?",
+      "Turn the cut slowly from 45° to 90°. Watch the direction and spacing of the grain on the wide face.",
+      "The long edge of the rectangle runs along a radius, crossing several rings. Switch back to a flat cut and compare the wide faces.",
+      "Blue marks a single ring that intersects this cut. Follow it from the log to the board and see where it crosses an edge."
+    ]
+  };
+  function syncControls(preview=false) {
+    const d=hypot(x,y);
+    radial.value=d; turn.value=theta;
+    $("rval").value=String(round(d*10)/10)+" cm";
+    $("aval").value=String(theta)+"°";
+    for(const field of [radial,turn]) field.style.setProperty("--at",100*Number(field.value)/Number(field.max)+"%");
+    const preset=cuts.findIndex(b=>x===0 && y===15 && theta===Number(b.dataset.angle));
+    cuts.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===preset)));
+    trace.setAttribute("aria-pressed",String(highlight));
+    const hint=captions[lang][highlight?4:preset+1];
+    if($("explain").textContent!==hint) $("explain").textContent=hint;
+    quick=preview===true;
+    clearTimeout(timer);
+    if(quick) timer=setTimeout(()=>syncControls(),130);
+    if(!frame)frame=requestAnimationFrame(render);
+  }
+  function setLanguage(code,changeURL=true) {
+    lang=code;
+    document.documentElement.lang=lang==="zh"?"zh-Hans":"en";
+    for(const el of document.querySelectorAll("[data-zh]"))el.textContent=el.dataset[lang];
+    for(const el of document.querySelectorAll("[data-aria-zh]"))el.setAttribute("aria-label",el.getAttribute("data-aria-"+lang));
+    document.title=document.querySelector("h1").textContent+" · Brass & Timber";
+    for(const key of ["en","zh"]) $(key).setAttribute("aria-pressed",String(key===lang));
+    if(changeURL && location.protocol.startsWith("http")) {
+      const url=new URL(location.href);url.searchParams.set("lang",lang);
+      history.replaceState(null,"",url);
+    }
+    syncControls();
+  }
+  function depth(z,u,v){
+    const a=u-1.1*sin(z*.037), b=v-.72*sin(z*.056);
+    const r=sqrt(a*a+b*b);
+    return r*(1+.00062*z)+.45*sin(.24*a+.079*b+.016*z)+.26*sin(b*.4-a*.053+.01*z)+.068*sin(.83*a+.73*b+.042*z);
+  }
+  function render(){
+    frame=0;
+    const bg=color('background'),fg=color('foreground'),ochre=color('orange'),gold=color('yellow'),accent=color('viz-series-1');
+    const night=bg[1]<fg[1];
+    const light=mix(mix(ochre,gold,.35),night?fg:bg,night?.25:.34);
+    const dark=mix(ochre,night?bg:fg,night?.77:.73);
+    const ink='rgb('+dark.join(',')+')', stroke='rgb('+accent.join(',')+')';
+    const px=quick?.85:clamp(window.devicePixelRatio||1,1.6,2.3);
+    const w=log.width=log.height=round(log.clientWidth*px), W=board.width=round(board.clientWidth*px), H=board.height=round(board.clientHeight*px);
+    if(!w||!H||!W)return;
+    const C=cos(theta*PI/180),S=sin(theta*PI/180),x0=x-12*C-6*S,y0=y-12*S+6*C;
+    const layer=r=>r/4.36+.084*sin(r*.47)+.036*sin(r*1.12);
+    const ring=(a,b)=>layer(depth(0,x0+a*C+b*S,y0+a*S-b*C));
+    const edgeA=ring(0,0), edgeB=ring(24,0), edgeC=ring(24,12);
+    const wanted=abs(edgeA-edgeB)>abs(edgeB-edgeC)?ring(15,0):ring(24,6);
+    let low=edgeA, upper=edgeA;
+    for(let i=0;i<=32;i++){
+      const a=ring(24*i/32,0), b=ring(24,12*i/32);
+      low=min(low,a,b);upper=max(upper,a,b);
+    }
+    const goal=clamp(round(wanted),max(1,Math.ceil(low)),Math.floor(upper));
+    const tracing=highlight;
+    function pixel(p,k,z,u,v,shade,kind){
+      const r=depth(z,u,v),q=layer(r),j=round(q),d=q-j;
+      const pressure=sin(.089*z+.47*v+.31*u+4.8*j)+.55*cos(.22*z-.31*v+.53*u+j*7.7);
+      const inkWidth=clamp(.042+.04*pressure,.008,.095);
+      const onEnd=kind<2;
+      const stripe=onEnd?(.33+.08*pressure):(pressure>.12?.22:.018);
+      const mark=abs(d)<inkWidth?stripe:(d>inkWidth&&d<inkWidth+.033&&pressure>.46?.105*-1:0);
+      const wood=q+.017*sin(.21*z+v);
+      const flat=wood%1>.68?-.053:wood%1<.26?.029:0;
+      const fleck=cos(z*.115-.2*u+6.1*r)> .54 && sin(z*.254+v*1.5)> .55?.06:0;
+      const l=clamp(shade+flat-mark+fleck+.037*sin(j*17.72),0,1);
+      const a=tracing?clamp((.065-abs(q-goal))*25,0,1):0;
+      for(let c=0;c<3;c++)p[k+c]=(dark[c]+(light[c]-dark[c])*l)*(1-a)+accent[c]*a;
+      p[k+3]=255;
+    }
+    const half=w/2,sc=w/76;
+    const key=w+"/"+(tracing?goal:0);
+    if(previousDisc!==key){
+      previousDisc=key;
+      discCache=ctx.createImageData(w,w);
+    for(let j=0;j<w;j++)for(let i=0;i<w;i++){
+      const u=(i-half)/sc,v=(half-j)/sc,r=hypot(u,v);
+      if(r>37.4)continue;
+      pixel(discCache.data,4*(j*w+i),0,u,v,r>35.9?.14:.76,0);
+    }
+    }
+    ctx.putImageData(discCache,0,0);ctx.save();ctx.translate(half+x*sc,half-y*sc);ctx.rotate(-theta*PI/180);
+    for(const [c,l] of [[night?bg:fg,4],[night?fg:bg,2]]){
+      ctx.strokeStyle='rgb('+c.join(',')+')';ctx.lineWidth=l*px;
+      ctx.strokeRect(-12*sc,-6*sc,24*sc,12*sc);
+    }
+    ctx.fillStyle=stroke;ctx.beginPath();ctx.arc(0,0,3.5*px,0,2*PI);ctx.fill();ctx.restore();
+    const origin=[.026*W,.388*H],along=[.748*W,-.344*H],across=[.2*W,.31*H],down=[0,.255*H];
+    const sum=(a,b)=>[a[0]+b[0],a[1]+b[1]];
+    function panel(o,h,v,n,m,z,du,dv,shade,kind){
+      face.width=n;face.height=m;
+      const bitmap=painter.createImageData(n,m);
+      for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+        const a=i/(n-1),b=j/(m-1),wide=24*du(a,b),thick=12*dv(a,b);
+        const edge=kind===1?0:(b<.027?.14:b>.972?-.09:0);
+        pixel(bitmap.data,(j*n+i)*4,144*z(a,b),x0+wide*C+thick*S,y0+wide*S-thick*C,shade+edge,kind);
+      }
+      painter.putImageData(bitmap,0,0);
+      brush.save();brush.setTransform(h[0]/n,h[1]/n,v[0]/m,v[1]/m,o[0],o[1]);
+      brush.drawImage(face,0,0);brush.restore();
+      brush.beginPath();brush.moveTo(...o);brush.lineTo(...sum(o,h));brush.lineTo(...sum(sum(o,h),v));brush.lineTo(...sum(o,v));brush.closePath();brush.lineJoin='round';brush.lineWidth=px*1.12;brush.strokeStyle=ink;brush.stroke();
+    }
+    const n=round(W*.8),m=round(W*.29),high=round(H*.26),first=a=>a,second=(a,b)=>b;
+    panel(origin,along,across,n,m,first,second,()=>0,.79,2);
+    panel(sum(origin,across),along,down,n,high,first,()=>1,second,.49,2);
+    panel(origin,across,down,m,high,()=>0,first,second,.62,1);
+  }
+function setPosition(u,v) {
+    const f=23/max(23,hypot(u,v));
+    x=u*f; y=v*f; syncControls(true);
+  }
+  function drag(e) {
+    const rect=log.getBoundingClientRect();
+    setPosition(((e.clientX-rect.left)/rect.width-.5)*76,(.5-(e.clientY-rect.top)/rect.height)*76);
+  }
+  log.addEventListener("pointerdown",e=>{if(e.button!==0)return; log.setPointerCapture(e.pointerId);drag(e)});
+  log.addEventListener("pointermove",e=>{if(log.hasPointerCapture(e.pointerId))drag(e)});
+  log.addEventListener("lostpointercapture",()=>syncControls());
+  log.addEventListener("keydown",e=>{
+    const move={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];
+    if(!move)return;
+    e.preventDefault();
+    setPosition(x+move[0]*.5,y+move[1]*.5);
+  });
+  radial.oninput=()=>{
+    const d=hypot(x,y),r=Number(radial.value);
+    x=d?x*r/d:0;y=d?y*r/d:r;syncControls(true);
+  };
+  turn.oninput=()=>{theta=Number(turn.value);syncControls(true)};
+  radial.onchange=turn.onchange=()=>syncControls();
+  trace.onclick=()=>{highlight=!highlight;syncControls()};
+  cuts.forEach(b=>b.onclick=()=>{x=0;y=15;theta=Number(b.dataset.angle);syncControls()});
+  $("reset").onclick=()=>{x=0;y=13;theta=14;highlight=false;syncControls()};
+  $("en").onclick=()=>setLanguage("en");$("zh").onclick=()=>setLanguage("zh");
+  setLanguage(lang,false);
+  if(typeof ResizeObserver==="function")new ResizeObserver(()=>syncControls()).observe($("study"));
+  else window.addEventListener("resize",()=>syncControls());
+})();
+</script>
+<noscript>请启用 JavaScript 来操作演示。 Enable JavaScript to use the interactive model.</noscript>
+</body>
+</html>
